@@ -20,3 +20,13 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build src/PackageValidation.csproj --configuration Release
       - run: dotnet run --project tests/PackageValidation.Tests.csproj --configuration Release -- src/bin/Release/net10.0/PackageValidation.dll
+      - name: Create selected package fixture
+        shell: pwsh
+        run: |
+          $directory = Join-Path $env:RUNNER_TEMP 'selected-package-fixture'
+          New-Item -ItemType Directory -Path $directory | Out-Null
+          $archive = [System.IO.Compression.ZipFile]::Open((Join-Path $directory 'fixture.nupkg'), 'Create')
+          try { $null = $archive.CreateEntry('lib/net10.0/runtimes/win-x64/native/test.dll') } finally { $archive.Dispose() }
+      - uses: ./
+        with:
+          package-path: ${{ runner.temp }}/selected-package-fixture

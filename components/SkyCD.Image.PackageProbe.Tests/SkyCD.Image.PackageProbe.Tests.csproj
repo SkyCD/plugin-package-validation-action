@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0"/>
+        <PackageReference Include="xunit" Version="2.9.3"/>
+        <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1"/>
+        <ProjectReference Include="../SkyCD.Image.PackageProbe/SkyCD.Image.PackageProbe.csproj"/>
+        <ProjectReference Include="../SkyCD.Image.ProbeFixture/SkyCD.Image.ProbeFixture.csproj" ReferenceOutputAssembly="false"/>
+    </ItemGroup>
+    <Target Name="CopyHistoricalImageFixture" AfterTargets="Build">
+        <Copy SourceFiles="../SkyCD.Image.ProbeFixture/bin/$(Configuration)/net10.0/SkyCD.Image.ProbeFixture.dll;../SkyCD.Image.ProbeFixture/bin/$(Configuration)/net10.0/SkyCD.Image.ProbeFixture.deps.json"
+              DestinationFolder="$(OutDir)image-probe-fixture"/>
+    </Target>
+</Project>
