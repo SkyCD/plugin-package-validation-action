@@ -79,5 +79,17 @@ jobs:
             if (Test-Path -LiteralPath $env:SKYCD_IMAGE_PROBE_DIRECTORY) {
               Remove-Item -LiteralPath $env:SKYCD_IMAGE_PROBE_DIRECTORY -Recurse -Force
             }
-            Remove-Item -LiteralPath $download -Recurse -Force
           }
+      - name: Exercise Image action against corrected package
+        if: runner.os == 'Windows'
+        uses: ./
+        with:
+          package-path: ${{ runner.temp }}/historical-image-package/corrected-fixture
+          validation-mode: image-svgz
+          package-id: SkyCD.Plugin.Metadata.Image
+      - name: Remove historical package fixture
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $download = Join-Path $env:RUNNER_TEMP 'historical-image-package'
+          if (Test-Path -LiteralPath $download) { Remove-Item -LiteralPath $download -Recurse -Force }

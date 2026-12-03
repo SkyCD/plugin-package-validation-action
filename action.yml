@@ -30,9 +30,9 @@ runs:
         PACKAGE_PATH: ${{ inputs.package-path }}
         SKYCD_IMAGE_PROBE_DIRECTORY: ${{ runner.temp }}/image-installed-probe-${{ github.run_id }}-${{ github.run_attempt }}
       run: |
-        $package = if (Test-Path -LiteralPath $env:PACKAGE_PATH -PathType Container) {
-          @(Get-ChildItem -LiteralPath $env:PACKAGE_PATH -Filter '*.nupkg' -File).FullName
-        } else { @($env:PACKAGE_PATH) }
+        $package = @(if (Test-Path -LiteralPath $env:PACKAGE_PATH -PathType Container) {
+          Get-ChildItem -LiteralPath $env:PACKAGE_PATH -Filter '*.nupkg' -File | ForEach-Object FullName
+        } else { $env:PACKAGE_PATH })
         if ($package.Count -ne 1) { throw 'Expected exactly one selected package.' }
         try {
           dotnet run --project "$env:GITHUB_ACTION_PATH/components/SkyCD.Image.PackageProbe/SkyCD.Image.PackageProbe.csproj" --configuration Release -- "$($package[0])"
