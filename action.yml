@@ -1,0 +1,16 @@
+name: Validate plugin package native paths
+description: Reject duplicated runtime/native directories in a selected NuGet package
+inputs:
+  package-path:
+    description: NuGet package file or directory containing exactly one selected package
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Validate native paths
+      shell: pwsh
+      env:
+        PACKAGE_PATH: ${{ inputs.package-path }}
+      run: |
+        dotnet run --project "$env:GITHUB_ACTION_PATH/src/PackageValidation.csproj" --configuration Release -- "$env:PACKAGE_PATH"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
