@@ -4,6 +4,12 @@ inputs:
   package-path:
     description: NuGet package file or directory containing exactly one selected package
     required: true
+  validation-mode:
+    description: paths, windows-x64-dependencies, or video-windows-x64
+    default: paths
+  package-id:
+    description: Plugin package ID (required for windows-x64-dependencies)
+    default: ''
 runs:
   using: composite
   steps:
@@ -11,6 +17,8 @@ runs:
       shell: pwsh
       env:
         PACKAGE_PATH: ${{ inputs.package-path }}
+        VALIDATION_MODE: ${{ inputs.validation-mode }}
+        PACKAGE_ID: ${{ inputs.package-id }}
       run: |
-        dotnet run --project "$env:GITHUB_ACTION_PATH/src/PackageValidation.csproj" --configuration Release -- "$env:PACKAGE_PATH"
+        dotnet run --project "$env:GITHUB_ACTION_PATH/src/PackageValidation.csproj" --configuration Release -- "$env:PACKAGE_PATH" "$env:VALIDATION_MODE" "$env:PACKAGE_ID"
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
