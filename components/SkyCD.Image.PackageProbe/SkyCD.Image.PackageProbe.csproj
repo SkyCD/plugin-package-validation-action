@@ -8,7 +8,7 @@
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.7]"/>
+        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.38]"/>
         <None Include="../NOTICE-SkyCD-BSD-2-Clause.txt" Link="NOTICE-SkyCD-BSD-2-Clause.txt" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 </Project>
