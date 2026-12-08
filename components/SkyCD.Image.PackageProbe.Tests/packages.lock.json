@@ -49,8 +49,8 @@
       },
       "SkyCD.SDK": {
         "type": "Transitive",
-        "resolved": "3.0.0-alpha.38",
-        "contentHash": "Pd7YtEy0wOsOHjd1c+Ax9w1djXrtPyWSryVVTKQIjk1vH+g+lUwNFZo5tKN4Q0S0+TkrYMkPBTmRjF5CxUfEww=="
+        "resolved": "3.0.0-alpha.43",
+        "contentHash": "ToUA3eUcw4XjtKPxgOEwv+wL5IJVoZgTzMgiMmksS9oBqROYz3OdFx/CZwP25bTU8xlGn+dlD75buFGAlY/BHg=="
       },
       "xunit.abstractions": {
         "type": "Transitive",
@@ -95,7 +95,7 @@
       "skycd.image.packageprobe": {
         "type": "Project",
         "dependencies": {
-          "SkyCD.SDK": "[3.0.0-alpha.38, 3.0.0-alpha.38]"
+          "SkyCD.SDK": "[3.0.0-alpha.43, 3.0.0-alpha.43]"
         }
       }
     }
