@@ -27,7 +27,7 @@ public static class ImagePackageProbe
             var entry = FindEntry(root.FullName);
             var context = new InstalledContext(entry);
             var assembly = context.LoadFromAssemblyPath(entry);
-            var metadata = (IMediaMetadataCapability)Activator.CreateInstance(assembly.GetType(PluginId + ".VectorImagePlugin", true)!)!;
+            var metadata = Activator.CreateInstance(assembly.GetType(PluginId + ".VectorImagePlugin", true)!)!;
             var preview = (IMediaPreviewCapability)Activator.CreateInstance(assembly.GetType(PluginId + ".VectorImagePreviewPlugin", true)!)!;
             var svg = """
                 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="blue"/></svg>
@@ -43,7 +43,14 @@ public static class ImagePackageProbe
             async Task<byte[]> Read(string extension, byte[] input)
             {
                 var item = new MediaItem(extension, "image/svg+xml", input.Length);
-                var values = (await metadata.ExtractAsync(item, new MemorySource(input), null, CancellationToken.None)).Values;
+                var source = new MemorySource(input);
+                var extraction = metadata switch
+                {
+                    IMetadataGatherer gatherer => await GatherVectorMetadataAsync(gatherer, item, source),
+                    IMediaMetadataCapability legacy => await legacy.ExtractAsync(item, source, null, CancellationToken.None),
+                    _ => throw new InvalidDataException("Installed vector plugin does not expose a metadata capability.")
+                };
+                var values = extraction.Values;
                 if (values.Single(value => value.Key == "Format").Text != extension[1..]
                     || values.Single(value => value.Key == "Width").Integer != 320
                     || values.Single(value => value.Key == "Height").Integer != 180)
@@ -63,6 +70,20 @@ public static class ImagePackageProbe
             if (!OperatingSystem.IsWindows())
                 root.Delete(true);
         }
+    }
+
+    private static async Task<MediaExtractionResult> GatherVectorMetadataAsync(IMetadataGatherer gatherer,
+        MediaItem item, IMediaSource source)
+    {
+        var target = MetadataTarget.Text(item.Extension);
+        var input = new MetadataGatheringInput { File = item, FileSource = source };
+        if (!gatherer.IsSupported(target, input))
+            throw new InvalidDataException("Installed vector gatherer rejected the probe fixture.");
+
+        var result = await gatherer.GatherAsync(target, item.Properties, input, CancellationToken.None);
+        return result is { Succeeded: true, Extraction: { } extraction }
+            ? extraction
+            : throw new InvalidDataException("Installed vector gatherer did not return typed metadata.");
     }
 
     public static string FindEntry(string root)
