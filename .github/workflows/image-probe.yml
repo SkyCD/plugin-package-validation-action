@@ -1,10 +1,10 @@
 name: Test installed Image package probe
 on:
   pull_request:
-    paths: ['components/**', '.github/workflows/image-probe.yml']
+    paths: ['components/**', '.github/workflows/image-probe.yml', 'action.yml']
   push:
     branches: [main]
-    paths: ['components/**', '.github/workflows/image-probe.yml']
+    paths: ['components/**', '.github/workflows/image-probe.yml', 'action.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -93,3 +93,24 @@ jobs:
         run: |
           $download = Join-Path $env:RUNNER_TEMP 'historical-image-package'
           if (Test-Path -LiteralPath $download) { Remove-Item -LiteralPath $download -Recurse -Force }
+      - name: Download the published unified Image package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $download = Join-Path $env:RUNNER_TEMP 'unified-image-package'
+          gh release download v0.1.3 --repo SkyCD/SkyCD.Plugin.Metadata.Image --pattern 'SkyCD.Plugin.Metadata.Image.0.1.3.nupkg' --dir $download
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $package = Join-Path $download 'SkyCD.Plugin.Metadata.Image.0.1.3.nupkg'
+          $expected = '1c4ac27f95d5904eccd5c9d5cd22364f757baf3fac93d5590cadaf5488f45bc9'
+          if ((Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
+            throw 'The immutable unified Image fixture changed.'
+          }
+      - name: Exercise Image action against the unified package
+        if: runner.os == 'Windows'
+        uses: ./
+        with:
+          package-path: ${{ runner.temp }}/unified-image-package
+          validation-mode: image-svgz
+          package-id: SkyCD.Plugin.Metadata.Image
