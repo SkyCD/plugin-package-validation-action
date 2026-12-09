@@ -28,7 +28,7 @@ public static class ImagePackageProbe
             var context = new InstalledContext(entry);
             var assembly = context.LoadFromAssemblyPath(entry);
             var metadata = Activator.CreateInstance(assembly.GetType(PluginId + ".VectorImagePlugin", true)!)!;
-            var preview = (IMediaPreviewCapability)Activator.CreateInstance(assembly.GetType(PluginId + ".VectorImagePreviewPlugin", true)!)!;
+            var preview = Activator.CreateInstance(assembly.GetType(PluginId + ".VectorImagePreviewPlugin", true)!)!;
             var svg = """
                 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="blue"/></svg>
                 """u8.ToArray();
@@ -42,6 +42,17 @@ public static class ImagePackageProbe
 
             async Task<byte[]> Read(string extension, byte[] input)
             {
+#if UNIFIED_GATHERING
+                var values = await GatherAsync((IMetadataGatherer)metadata, extension, input);
+                if (!Equals(values.GetValueOrDefault("Format"), extension[1..])
+                    || !Equals(values.GetValueOrDefault("Width"), 320L)
+                    || !Equals(values.GetValueOrDefault("Height"), 180L))
+                    throw new InvalidDataException("Installed vector metadata does not match the probe fixture.");
+
+                var previewProperties = await GatherAsync((IMetadataGatherer)preview, extension, input);
+                if (previewProperties.GetValueOrDefault(MetadataPropertyNames.Preview) is not MediaPreviewArtifact artifact)
+                    throw new InvalidDataException($"Installed {extension} preview did not publish an image. {context.DependencyFailure}");
+#else
                 var item = new MediaItem(extension, "image/svg+xml", input.Length);
                 var source = new MemorySource(input);
                 var extraction = metadata switch
@@ -55,10 +66,11 @@ public static class ImagePackageProbe
                     || values.Single(value => value.Key == "Width").Integer != 320
                     || values.Single(value => value.Key == "Height").Integer != 180)
                     throw new InvalidDataException("Installed vector metadata does not match the probe fixture.");
-                var artifacts = (await preview.GeneratePreviewAsync(item, new MemorySource(input), null, CancellationToken.None)).Artifacts;
+                var artifacts = (await ((IMediaPreviewCapability)preview).GeneratePreviewAsync(item, new MemorySource(input), null, CancellationToken.None)).Artifacts;
                 if (artifacts.Count != 1)
                     throw new InvalidDataException($"Installed {extension} preview returned {artifacts.Count} artifacts. {context.DependencyFailure}");
                 var artifact = artifacts[0];
+#endif
                 if (artifact.ContentType != "image/jpeg" || JpegDimensions(artifact.Data.Span) != (320, 180))
                     throw new InvalidDataException("Installed vector preview is not the expected JPEG.");
                 return artifact.Data.ToArray();
@@ -72,6 +84,24 @@ public static class ImagePackageProbe
         }
     }
 
+#if UNIFIED_GATHERING
+    private static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer,
+        string extension, byte[] bytes)
+    {
+        var name = "fixture" + extension;
+        var target = MetadataTarget.Text(name);
+        using var source = new MemoryStream(bytes, writable: false);
+        using var input = new MetadataGatheringInput(name, source);
+        var properties = new Dictionary<string, object> { ["ContentType"] = "image/svg+xml", ["Length"] = (long)bytes.Length };
+        if (!gatherer.IsSupported(target, input, properties))
+            throw new InvalidDataException("Installed vector gatherer rejected the probe fixture.");
+
+        var result = await gatherer.GatherAsync(target, properties, input, CancellationToken.None);
+        return result.Succeeded
+            ? properties
+            : throw new InvalidDataException($"Installed vector gatherer failed. {result.Error}");
+    }
+#else
     private static async Task<MediaExtractionResult> GatherVectorMetadataAsync(IMetadataGatherer gatherer,
         MediaItem item, IMediaSource source)
     {
@@ -85,6 +115,7 @@ public static class ImagePackageProbe
             ? extraction
             : throw new InvalidDataException("Installed vector gatherer did not return typed metadata.");
     }
+#endif
 
     public static string FindEntry(string root)
     {
@@ -142,7 +173,7 @@ public static class ImagePackageProbe
 
         protected override Assembly? Load(AssemblyName name)
         {
-            if (name.Name == typeof(IMediaMetadataCapability).Assembly.GetName().Name)
+            if (name.Name == typeof(IMetadataGatherer).Assembly.GetName().Name)
                 return null;
             var path = resolver.ResolveAssemblyToPath(name);
             if (path is not null)
@@ -174,6 +205,7 @@ public static class ImagePackageProbe
         protected override IntPtr LoadUnmanagedDll(string name) => LoadUnmanagedDllFromPath(ResolveNativePath(name));
     }
 
+#if !UNIFIED_GATHERING
     private sealed class MemorySource(byte[] bytes) : IMediaSource
     {
         public long Length => bytes.Length;
@@ -183,4 +215,5 @@ public static class ImagePackageProbe
             return ValueTask.FromResult<ReadOnlyMemory<byte>>(bytes.AsMemory(checked((int)offset), count));
         }
     }
+#endif
 }

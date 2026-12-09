@@ -7,8 +7,15 @@
         <IsPackable>false</IsPackable>
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     </PropertyGroup>
+    <PropertyGroup Condition="'$(UnifiedGathering)' == 'true'">
+        <DefineConstants>$(DefineConstants);UNIFIED_GATHERING</DefineConstants>
+        <OutputPath>bin/unified/$(Configuration)/</OutputPath>
+        <IntermediateOutputPath>obj/unified/$(Configuration)/</IntermediateOutputPath>
+        <NuGetLockFilePath>packages.unified.lock.json</NuGetLockFilePath>
+    </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.43]"/>
+        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.43]" Condition="'$(UnifiedGathering)' != 'true'"/>
+        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.45]" Condition="'$(UnifiedGathering)' == 'true'"/>
         <None Include="../NOTICE-SkyCD-BSD-2-Clause.txt" Link="NOTICE-SkyCD-BSD-2-Clause.txt" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 </Project>
