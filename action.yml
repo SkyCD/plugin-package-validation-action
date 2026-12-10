@@ -43,12 +43,14 @@ runs:
           $dependency = $nuspec.SelectSingleNode('//*[local-name()="dependency"][@id="SkyCD.SDK"]')
           $minimumSdk = if ($dependency) { ($dependency.GetAttribute('version') -split ',')[0].Trim([char[]]' []()') } else { '' }
           $unified = $false
+          $canonical = $false
           if ($minimumSdk -match '^3\.0\.0-alpha\.(\d+)$') {
             $unified = [int] $Matches[1] -ge 45
+            $canonical = [int] $Matches[1] -ge 63
           }
         } finally { $archive.Dispose() }
         try {
-          dotnet run --project "$env:GITHUB_ACTION_PATH/components/SkyCD.Image.PackageProbe/SkyCD.Image.PackageProbe.csproj" --configuration Release "-p:UnifiedGathering=$unified" -- "$($package[0])"
+          dotnet run --project "$env:GITHUB_ACTION_PATH/components/SkyCD.Image.PackageProbe/SkyCD.Image.PackageProbe.csproj" --configuration Release "-p:UnifiedGathering=$unified" "-p:CanonicalPreview=$canonical" -- "$($package[0])"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         } finally {
           if (Test-Path -LiteralPath $env:SKYCD_IMAGE_PROBE_DIRECTORY) {
