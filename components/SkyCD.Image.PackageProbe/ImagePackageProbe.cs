@@ -1,4 +1,4 @@
-#if UNIFIED_GATHERING
+#if CANONICAL_PREVIEW
 using SkyCD.SDK.Capabilities.Properties;
 #endif
 using System.IO.Compression;
@@ -47,13 +47,23 @@ public static class ImagePackageProbe
             {
 #if UNIFIED_GATHERING
                 var values = await GatherAsync((IMetadataGatherer)metadata, extension, input);
+#if CANONICAL_PREVIEW
                 if (!Equals(values.GetValueOrDefault(KnownPropertyKeys.Format), extension[1..])
                     || !Equals(values.GetValueOrDefault(KnownPropertyKeys.Width), 320L)
                     || !Equals(values.GetValueOrDefault(KnownPropertyKeys.Height), 180L))
+#else
+                if (!Equals(values.GetValueOrDefault("Format"), extension[1..])
+                    || !Equals(values.GetValueOrDefault("Width"), 320L)
+                    || !Equals(values.GetValueOrDefault("Height"), 180L))
+#endif
                     throw new InvalidDataException("Installed vector metadata does not match the probe fixture.");
 
                 var previewProperties = await GatherAsync((IMetadataGatherer)preview, extension, input);
+#if CANONICAL_PREVIEW
                 if (previewProperties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) is not MediaPreviewArtifact artifact)
+#else
+                if (previewProperties.GetValueOrDefault(MetadataPropertyNames.Preview) is not MediaPreviewArtifact artifact)
+#endif
                     throw new InvalidDataException($"Installed {extension} preview did not publish an image. {context.DependencyFailure}");
 #else
                 var item = new MediaItem(extension, "image/svg+xml", input.Length);
@@ -95,7 +105,11 @@ public static class ImagePackageProbe
         var target = MetadataTarget.Text(name);
         using var source = new MemoryStream(bytes, writable: false);
         using var input = new MetadataGatheringInput(name, source);
+#if CANONICAL_PREVIEW
         var properties = new Dictionary<string, object> { [KnownPropertyKeys.MimeType] = "image/svg+xml", ["Length"] = (long)bytes.Length };
+#else
+        var properties = new Dictionary<string, object> { ["ContentType"] = "image/svg+xml", ["Length"] = (long)bytes.Length };
+#endif
         if (!gatherer.IsSupported(target, input, properties))
             throw new InvalidDataException("Installed vector gatherer rejected the probe fixture.");
 
