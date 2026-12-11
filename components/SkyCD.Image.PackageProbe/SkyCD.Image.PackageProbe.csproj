@@ -19,11 +19,18 @@
         <IntermediateOutputPath>obj/canonical/$(Configuration)/</IntermediateOutputPath>
         <NuGetLockFilePath>packages.canonical.lock.json</NuGetLockFilePath>
     </PropertyGroup>
+    <PropertyGroup Condition="'$(CollectionGathering)' == 'true'">
+        <DefineConstants>$(DefineConstants);UNIFIED_GATHERING;CANONICAL_PREVIEW;COLLECTION_GATHERING</DefineConstants>
+        <OutputPath>bin/collection/$(Configuration)/</OutputPath>
+        <IntermediateOutputPath>obj/collection/$(Configuration)/</IntermediateOutputPath>
+        <NuGetLockFilePath>packages.collection.lock.json</NuGetLockFilePath>
+    </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="SkyCD.IO.FileSystem" Version="[1.0.0]" />
-        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.43]" Condition="'$(UnifiedGathering)' != 'true'"/>
-        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.45]" Condition="'$(UnifiedGathering)' == 'true' and '$(CanonicalPreview)' != 'true'"/>
-        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.63]" Condition="'$(CanonicalPreview)' == 'true'"/>
+        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.43]" Condition="'$(CollectionGathering)' != 'true' and '$(UnifiedGathering)' != 'true'"/>
+        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.45]" Condition="'$(CollectionGathering)' != 'true' and '$(UnifiedGathering)' == 'true' and '$(CanonicalPreview)' != 'true'"/>
+        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.63]" Condition="'$(CollectionGathering)' != 'true' and '$(CanonicalPreview)' == 'true'"/>
+        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.67]" Condition="'$(CollectionGathering)' == 'true'"/>
         <None Include="../NOTICE-SkyCD-BSD-2-Clause.txt" Link="NOTICE-SkyCD-BSD-2-Clause.txt" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 </Project>

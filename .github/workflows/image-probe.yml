@@ -27,6 +27,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet test components/SkyCD.Image.PackageProbe.Tests --configuration Release -p:RestoreLockedMode=true
+      - run: dotnet build components/SkyCD.Image.PackageProbe --configuration Release -p:CollectionGathering=true -p:RestoreLockedMode=true
       - name: Reject malformed historical Image and probe corrected fixture on Windows
         if: runner.os == 'Windows'
         shell: pwsh
