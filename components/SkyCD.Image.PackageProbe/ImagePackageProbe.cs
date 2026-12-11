@@ -1,4 +1,6 @@
-#if CANONICAL_PREVIEW
+#if COLLECTION_GATHERING
+using SkyCD.SDK.Properties;
+#elif CANONICAL_PREVIEW
 using SkyCD.SDK.Capabilities.Properties;
 #endif
 using System.IO.Compression;
@@ -59,7 +61,9 @@ public static class ImagePackageProbe
                     throw new InvalidDataException("Installed vector metadata does not match the probe fixture.");
 
                 var previewProperties = await GatherAsync((IMetadataGatherer)preview, extension, input);
-#if CANONICAL_PREVIEW
+#if COLLECTION_GATHERING
+                if (previewProperties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) is not byte[] thumbnail)
+#elif CANONICAL_PREVIEW
                 if (previewProperties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) is not MediaPreviewArtifact artifact)
 #else
                 if (previewProperties.GetValueOrDefault(MetadataPropertyNames.Preview) is not MediaPreviewArtifact artifact)
@@ -84,9 +88,14 @@ public static class ImagePackageProbe
                     throw new InvalidDataException($"Installed {extension} preview returned {artifacts.Count} artifacts. {context.DependencyFailure}");
                 var artifact = artifacts[0];
 #endif
-                if (artifact.ContentType != "image/jpeg" || JpegDimensions(artifact.Data.Span) != (320, 180))
+#if !COLLECTION_GATHERING
+                if (artifact.ContentType != "image/jpeg")
+                    throw new InvalidDataException("Installed vector preview is not a JPEG.");
+                var thumbnail = artifact.Data.ToArray();
+#endif
+                if (JpegDimensions(thumbnail) != (320, 180))
                     throw new InvalidDataException("Installed vector preview is not the expected JPEG.");
-                return artifact.Data.ToArray();
+                return thumbnail;
             }
         }
         finally
@@ -104,19 +113,33 @@ public static class ImagePackageProbe
         var name = "fixture" + extension;
         var target = MetadataTarget.Text(name);
         using var source = new MemoryStream(bytes, writable: false);
+#if COLLECTION_GATHERING
+        using var input = new MetadataGatheringInput(name, source) { MimeType = "image/svg+xml" };
+#else
         using var input = new MetadataGatheringInput(name, source);
+#endif
 #if CANONICAL_PREVIEW
         var properties = new Dictionary<string, object> { [KnownPropertyKeys.MimeType] = "image/svg+xml", ["Length"] = (long)bytes.Length };
 #else
         var properties = new Dictionary<string, object> { ["ContentType"] = "image/svg+xml", ["Length"] = (long)bytes.Length };
 #endif
+#if COLLECTION_GATHERING
+        if (!gatherer.IsSupported(input))
+#else
         if (!gatherer.IsSupported(target, input, properties))
+#endif
             throw new InvalidDataException("Installed vector gatherer rejected the probe fixture.");
 
         var result = await gatherer.GatherAsync(target, properties, input, CancellationToken.None);
+#if COLLECTION_GATHERING
+        return result.Skipped
+            ? throw new InvalidDataException("Installed vector gatherer skipped the probe fixture.")
+            : properties;
+#else
         return result.Succeeded
             ? properties
             : throw new InvalidDataException($"Installed vector gatherer failed. {result.Error}");
+#endif
     }
 #else
     private static async Task<MediaExtractionResult> GatherVectorMetadataAsync(IMetadataGatherer gatherer,
