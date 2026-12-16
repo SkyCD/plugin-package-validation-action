@@ -1,3 +1,4 @@
+[![License](https://img.shields.io/github/license/SkyCD/plugin-package-validation-action?style=flat-square)](LICENSE)
 # Plugin package native path validation
 
 This action checks a selected NuGet package for duplicated runtime and native directory segments. Use it for plugins that ship native libraries, after the release workflow has selected and integrity-checked its package.
