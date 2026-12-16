@@ -26,7 +26,7 @@
         <NuGetLockFilePath>packages.collection.lock.json</NuGetLockFilePath>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="SkyCD.IO.FileSystem" Version="[1.0.0]" />
+        <PackageReference Include="SkyCD.IO.FileSystem" Version="[1.2.1]" />
         <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.43]" Condition="'$(CollectionGathering)' != 'true' and '$(UnifiedGathering)' != 'true'"/>
         <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.45]" Condition="'$(CollectionGathering)' != 'true' and '$(UnifiedGathering)' == 'true' and '$(CanonicalPreview)' != 'true'"/>
         <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.63]" Condition="'$(CollectionGathering)' != 'true' and '$(CanonicalPreview)' == 'true'"/>
