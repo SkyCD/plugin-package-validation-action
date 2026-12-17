@@ -1,6 +1,10 @@
 name: Test package validation
 on:
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'LICENSE'
+      - 'docs/**'
   push:
     branches: [main]
   workflow_dispatch:
