@@ -42,8 +42,8 @@ try
         var package = Path.Combine(root, Guid.NewGuid().ToString("N") + ".nupkg");
         using (var zip = ZipFile.Open(package, ZipArchiveMode.Create))
             foreach (var (name, content) in entries)
-            using (var writer = new StreamWriter(zip.CreateEntry(name).Open()))
-                writer.Write(content);
+                using (var writer = new StreamWriter(zip.CreateEntry(name).Open()))
+                    writer.Write(content);
 
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
         start.ArgumentList.Add(validator);
