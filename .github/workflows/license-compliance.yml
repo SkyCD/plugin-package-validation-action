@@ -32,6 +32,17 @@ jobs:
           while IFS= read -r -d '' project; do
             dotnet restore "$project" --locked-mode
           done < <(git ls-files -z -- '*.csproj')
+          # Each probe mode pins a different version of the SDK.
+          probe=components/SkyCD.Image.PackageProbe/SkyCD.Image.PackageProbe.csproj
+          dotnet restore "$probe" --locked-mode -p:UnifiedGathering=true
+          dotnet restore "$probe" --locked-mode -p:UnifiedGathering=true -p:CanonicalPreview=true
+          dotnet restore "$probe" --locked-mode -p:CollectionGathering=true
+          # Trivy discovers NuGet lock files by their standard filename.
+          while IFS= read -r -d '' lock; do
+            destination="license-scan-inputs/$lock"
+            mkdir -p "$destination"
+            cp "$lock" "$destination/packages.lock.json"
+          done < <(git ls-files -z -- '*/packages.*.lock.json')
       - name: Scan dependency licenses
         uses: aquasecurity/trivy-action@v0.36.0
         with:
