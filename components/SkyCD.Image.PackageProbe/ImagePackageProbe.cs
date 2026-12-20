@@ -15,7 +15,9 @@ public static class ImagePackageProbe
 {
     public const string PluginId = "SkyCD.Plugin.Metadata.Image";
 
-    public static async Task RunAsync(string package)
+    private const string XmpPluginId = "SkyCD.Plugin.Metadata.Xmp";
+
+    public static async Task RunAsync(string package, string? xmpPackage = null)
     {
         var filename = Path.GetFileName(package);
         var version = filename.StartsWith(PluginId + ".", StringComparison.Ordinal) && filename.EndsWith(".nupkg", StringComparison.Ordinal)
@@ -31,12 +33,36 @@ public static class ImagePackageProbe
         {
             ZipFile.ExtractToDirectory(package, root.FullName);
             var entry = FindEntry(root.FullName);
-            var context = new InstalledContext(entry);
+            Assembly? xmpAssembly = null;
+            object? xmpService = null;
+            if (xmpPackage is not null)
+            {
+                var xmpFilename = Path.GetFileName(xmpPackage);
+                var xmpVersion = xmpFilename.StartsWith(XmpPluginId + ".", StringComparison.Ordinal) && xmpFilename.EndsWith(".nupkg", StringComparison.Ordinal)
+                    ? xmpFilename[(XmpPluginId.Length + 1)..^6] : "";
+                if (!ImagePackageArchive.IsVersion(xmpVersion))
+                    throw new InvalidDataException("The selected XMP package filename must contain a supported version.");
+                PackageInspector.Inspect(xmpPackage, XmpPluginId, xmpVersion);
+                var xmpRoot = root.CreateSubdirectory("xmp");
+                ZipFile.ExtractToDirectory(xmpPackage, xmpRoot.FullName);
+                var xmpEntry = FindEntry(xmpRoot.FullName, XmpPluginId);
+                var xmpContext = new InstalledContext(xmpEntry);
+                xmpAssembly = xmpContext.LoadFromAssemblyPath(xmpEntry);
+                xmpService = Activator.CreateInstance(xmpAssembly.GetType(XmpPluginId + ".XmpMetadataPlugin", true)!);
+            }
+            var context = new InstalledContext(entry, xmpAssembly);
             var assembly = context.LoadFromAssemblyPath(entry);
-            var metadata = CreateVectorMetadata(assembly.GetType(PluginId + ".VectorImagePlugin", true)!);
+            var metadata = CreateVectorMetadata(assembly.GetType(PluginId + ".VectorImagePlugin", true)!, xmpService);
             var preview = Activator.CreateInstance(assembly.GetType(PluginId + ".VectorImagePreviewPlugin", true)!)!;
             var svg = """
-                <svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="blue"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+                  <metadata>
+                    <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">
+                      <rdf:Description rdf:about=""><dc:title><rdf:Alt><rdf:li xml:lang="x-default">Probe XMP title</rdf:li></rdf:Alt></dc:title></rdf:Description>
+                    </rdf:RDF>
+                  </metadata>
+                  <rect width="320" height="180" fill="blue"/>
+                </svg>
                 """u8.ToArray();
             using var compressed = new MemoryStream();
             using (var gzip = new GZipStream(compressed, CompressionLevel.SmallestSize, true))
@@ -60,6 +86,10 @@ public static class ImagePackageProbe
                     || !Equals(values.GetValueOrDefault("Height"), 180L))
 #endif
                     throw new InvalidDataException("Installed vector metadata does not match the probe fixture.");
+#if COLLECTION_GATHERING
+                if (xmpService is not null && !Equals(values.GetValueOrDefault(KnownPropertyKeys.Title), "Probe XMP title"))
+                    throw new InvalidDataException("Installed Image plugin did not use the declared XMP dependency.");
+#endif
 
                 var previewProperties = await GatherAsync((IMetadataGatherer)preview, extension, input);
 #if COLLECTION_GATHERING
@@ -158,24 +188,24 @@ public static class ImagePackageProbe
     }
 #endif
 
-    public static object CreateVectorMetadata(Type metadataType)
+    public static object CreateVectorMetadata(Type metadataType, object? service = null)
     {
         var constructor = metadataType.GetConstructor([typeof(IPluginServiceContainer)]);
         return constructor is null
             ? Activator.CreateInstance(metadataType)!
-            : constructor.Invoke([new EmptyPluginServices()]);
+            : constructor.Invoke([new ProbePluginServices(service)]);
     }
 
-    private sealed class EmptyPluginServices : IPluginServiceContainer
+    private sealed class ProbePluginServices(object? service) : IPluginServiceContainer
     {
-        public TService? GetService<TService>() where TService : class => null;
+        public TService? GetService<TService>() where TService : class => service as TService;
 
         public object? GetService(string key) => null;
     }
 
-    public static string FindEntry(string root)
+    public static string FindEntry(string root, string pluginId = PluginId)
     {
-        var entries = Directory.GetFiles(root, PluginId + ".dll", SearchOption.AllDirectories);
+        var entries = Directory.GetFiles(root, pluginId + ".dll", SearchOption.AllDirectories);
         if (entries.Length != 1 || !File.Exists(Path.ChangeExtension(entries[0], ".deps.json")))
             throw new InvalidDataException("The selected Image package must have one entry DLL with a dependency manifest.");
         return entries[0];
@@ -213,7 +243,7 @@ public static class ImagePackageProbe
         throw new InvalidDataException("The preview JPEG has no valid frame dimensions.");
     }
 
-    public sealed class InstalledContext(string entry) : AssemblyLoadContext
+    public sealed class InstalledContext(string entry, Assembly? dependency = null) : AssemblyLoadContext
     {
         private readonly AssemblyDependencyResolver resolver = new(entry);
         private readonly string root = Path.GetDirectoryName(Path.GetFullPath(entry))!;
@@ -231,6 +261,8 @@ public static class ImagePackageProbe
         {
             if (name.Name == typeof(IMetadataGatherer).Assembly.GetName().Name)
                 return null;
+            if (dependency is not null && AssemblyName.ReferenceMatchesDefinition(name, dependency.GetName()))
+                return dependency;
             var path = resolver.ResolveAssemblyToPath(name);
             if (path is not null)
                 return LoadFromAssemblyPath(RequireInstalledPath(path));
