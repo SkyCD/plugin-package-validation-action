@@ -98,6 +98,10 @@ public sealed class ImagePackageProbeTests : IDisposable
         var metadata = Assert.IsType<ContainerConsumer>(
             ImagePackageProbe.CreateVectorMetadata(typeof(ContainerConsumer)));
         Assert.Null(metadata.Services.GetService<IDisposable>());
+        var provider = new object();
+        var withProvider = Assert.IsType<ContainerConsumer>(
+            ImagePackageProbe.CreateVectorMetadata(typeof(ContainerConsumer), provider));
+        Assert.Same(provider, withProvider.Services.GetService<object>());
     }
 
     private sealed class ContainerConsumer(IPluginServiceContainer services)
