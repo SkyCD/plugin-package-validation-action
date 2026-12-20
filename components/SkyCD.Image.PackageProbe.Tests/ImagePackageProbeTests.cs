@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Provisioning;
 using SkyCD.Image.PackageProbe;
 using System.IO.Compression;
 using Xunit;
@@ -90,6 +91,19 @@ public sealed class ImagePackageProbeTests : IDisposable
     [InlineData("FFD8FFFF")]
     public void InvalidJpegFailsClosed(string hex) =>
         Assert.Throws<InvalidDataException>(() => ImagePackageProbe.JpegDimensions(Convert.FromHexString(hex)));
+
+    [Fact]
+    public void VectorMetadataReceivesScopedServiceContainer()
+    {
+        var metadata = Assert.IsType<ContainerConsumer>(
+            ImagePackageProbe.CreateVectorMetadata(typeof(ContainerConsumer)));
+        Assert.Null(metadata.Services.GetService<IDisposable>());
+    }
+
+    private sealed class ContainerConsumer(IPluginServiceContainer services)
+    {
+        public IPluginServiceContainer Services { get; } = services;
+    }
 
     [Theory]
     [InlineData("")]

@@ -7,6 +7,7 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.Loader;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Provisioning;
 
 namespace SkyCD.Image.PackageProbe;
 
@@ -32,7 +33,7 @@ public static class ImagePackageProbe
             var entry = FindEntry(root.FullName);
             var context = new InstalledContext(entry);
             var assembly = context.LoadFromAssemblyPath(entry);
-            var metadata = Activator.CreateInstance(assembly.GetType(PluginId + ".VectorImagePlugin", true)!)!;
+            var metadata = CreateVectorMetadata(assembly.GetType(PluginId + ".VectorImagePlugin", true)!);
             var preview = Activator.CreateInstance(assembly.GetType(PluginId + ".VectorImagePreviewPlugin", true)!)!;
             var svg = """
                 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="blue"/></svg>
@@ -156,6 +157,21 @@ public static class ImagePackageProbe
             : throw new InvalidDataException("Installed vector gatherer did not return typed metadata.");
     }
 #endif
+
+    public static object CreateVectorMetadata(Type metadataType)
+    {
+        var constructor = metadataType.GetConstructor([typeof(IPluginServiceContainer)]);
+        return constructor is null
+            ? Activator.CreateInstance(metadataType)!
+            : constructor.Invoke([new EmptyPluginServices()]);
+    }
+
+    private sealed class EmptyPluginServices : IPluginServiceContainer
+    {
+        public TService? GetService<TService>() where TService : class => null;
+
+        public object? GetService(string key) => null;
+    }
 
     public static string FindEntry(string root)
     {
