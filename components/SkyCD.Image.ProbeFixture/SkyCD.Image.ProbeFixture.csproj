@@ -6,8 +6,15 @@
         <IsPackable>false</IsPackable>
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     </PropertyGroup>
+    <PropertyGroup Condition="'$(FeatureNamespaces)' == 'true'">
+        <DefineConstants>$(DefineConstants);FEATURE_NAMESPACES</DefineConstants>
+        <OutputPath>bin/feature-namespaces/$(Configuration)/</OutputPath>
+        <IntermediateOutputPath>obj/feature-namespaces/$(Configuration)/</IntermediateOutputPath>
+        <NuGetLockFilePath>packages.feature-namespaces.lock.json</NuGetLockFilePath>
+    </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.121]" Condition="'$(FeatureNamespaces)' == 'true'" />
         <!-- Historical Image v0.1.0 uses these contracts, while the probe hosts alpha.7. -->
-        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.2]"/>
+        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.2]" Condition="'$(FeatureNamespaces)' != 'true'"/>
     </ItemGroup>
 </Project>

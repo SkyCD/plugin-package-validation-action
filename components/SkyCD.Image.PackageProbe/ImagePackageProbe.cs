@@ -1,4 +1,9 @@
-#if COLLECTION_GATHERING
+#if FEATURE_NAMESPACES
+using SkyCD.SDK.Database.Catalog.Properties;
+using SkyCD.SDK.Plugins;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
+using IMetadataGatherer = SkyCD.SDK.Scanning.Metadata.Gathering.IMetadataGathererCapability;
+#elif COLLECTION_GATHERING
 using SkyCD.SDK.Properties;
 #elif CANONICAL_PREVIEW
 using SkyCD.SDK.Capabilities.Properties;
@@ -6,8 +11,10 @@ using SkyCD.SDK.Capabilities.Properties;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.Loader;
+#if !FEATURE_NAMESPACES
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Provisioning;
+#endif
 
 namespace SkyCD.Image.PackageProbe;
 
@@ -142,7 +149,9 @@ public static class ImagePackageProbe
         string extension, byte[] bytes)
     {
         var name = "fixture" + extension;
+#if !FEATURE_NAMESPACES
         var target = MetadataTarget.Text(name);
+#endif
         using var source = new MemoryStream(bytes, writable: false);
 #if COLLECTION_GATHERING
         using var input = new MetadataGatheringInput(name, source) { MimeType = "image/svg+xml" };
@@ -161,7 +170,11 @@ public static class ImagePackageProbe
 #endif
             throw new InvalidDataException("Installed vector gatherer rejected the probe fixture.");
 
+#if FEATURE_NAMESPACES
+        var result = await gatherer.GatherAsync(input, properties, CancellationToken.None);
+#else
         var result = await gatherer.GatherAsync(target, properties, input, CancellationToken.None);
+#endif
 #if COLLECTION_GATHERING
         return result.Skipped
             ? throw new InvalidDataException("Installed vector gatherer skipped the probe fixture.")
