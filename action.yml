@@ -47,10 +47,12 @@ runs:
           $unified = $false
           $canonical = $false
           $collection = $false
+          $featureNamespaces = $false
           if ($minimumSdk -match '^3\.0\.0-alpha\.(\d+)$') {
             $unified = [int] $Matches[1] -ge 45
             $canonical = [int] $Matches[1] -ge 63
             $collection = [int] $Matches[1] -ge 67
+            $featureNamespaces = [int] $Matches[1] -ge 121
           }
         } finally { $archive.Dispose() }
         $xmpDirectory = "$env:SKYCD_IMAGE_PROBE_DIRECTORY-xmp-download"
@@ -63,7 +65,7 @@ runs:
             Invoke-WebRequest -Uri "https://github.com/SkyCD/SkyCD.Plugin.Metadata.Xmp/releases/download/v$xmpVersion/SkyCD.Plugin.Metadata.Xmp.$xmpVersion.nupkg" -OutFile $xmpPackage
             $probeArguments += $xmpPackage
           }
-          dotnet run --project "$env:GITHUB_ACTION_PATH/components/SkyCD.Image.PackageProbe/SkyCD.Image.PackageProbe.csproj" --configuration Release "-p:UnifiedGathering=$unified" "-p:CanonicalPreview=$canonical" "-p:CollectionGathering=$collection" -- @probeArguments
+          dotnet run --project "$env:GITHUB_ACTION_PATH/components/SkyCD.Image.PackageProbe/SkyCD.Image.PackageProbe.csproj" --configuration Release "-p:UnifiedGathering=$unified" "-p:CanonicalPreview=$canonical" "-p:CollectionGathering=$collection" "-p:FeatureNamespaces=$featureNamespaces" -- @probeArguments
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         } finally {
           if (Test-Path -LiteralPath $xmpDirectory) { Remove-Item -LiteralPath $xmpDirectory -Recurse -Force }

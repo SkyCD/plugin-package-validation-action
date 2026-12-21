@@ -1,4 +1,8 @@
+#if FEATURE_NAMESPACES
+using SkyCD.SDK.Plugins;
+#else
 using SkyCD.SDK.Capabilities.Provisioning;
+#endif
 using SkyCD.Image.PackageProbe;
 using System.IO.Compression;
 using Xunit;
@@ -136,7 +140,13 @@ public sealed class ImagePackageProbeTests : IDisposable
             {
                 var error = await Assert.ThrowsAnyAsync<Exception>(() => ImagePackageProbe.RunAsync(package));
                 if (defect == "empty")
+                {
+#if FEATURE_NAMESPACES
+                    Assert.Contains("Installed .svg preview did not publish an image", error.Message);
+#else
                     Assert.Contains("Installed .svg preview returned 0 artifacts", error.Message);
+#endif
+                }
             }
         }
         finally

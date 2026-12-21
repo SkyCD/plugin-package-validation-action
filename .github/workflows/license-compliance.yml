@@ -37,6 +37,7 @@ jobs:
           dotnet restore "$probe" --locked-mode -p:UnifiedGathering=true
           dotnet restore "$probe" --locked-mode -p:UnifiedGathering=true -p:CanonicalPreview=true
           dotnet restore "$probe" --locked-mode -p:CollectionGathering=true
+          dotnet restore components/SkyCD.Image.PackageProbe.Tests/SkyCD.Image.PackageProbe.Tests.csproj --locked-mode -p:FeatureNamespaces=true
           # Trivy discovers NuGet lock files by their standard filename.
           while IFS= read -r -d '' lock; do
             destination="license-scan-inputs/$lock"
